@@ -4,8 +4,10 @@ import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'reac
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
+  Building2,
   ChevronLeft,
   ChevronRight,
+  Download,
   FilePlus2,
   RotateCcw,
   Search,
@@ -15,8 +17,14 @@ import {
 import { toast } from 'sonner';
 import { useAuth } from '@/context/auth-context';
 import { ApiError, applicationsApi } from '@/lib/api';
-import { cn, STATUS_META, STATUS_OPTIONS } from '@/lib/utils';
-import type { Application, ApplicationStats, ApplicationStatus, Pagination } from '@/types';
+import { cn, formatDate, STATUS_META, STATUS_OPTIONS } from '@/lib/utils';
+import type {
+  AgentSummary,
+  Application,
+  ApplicationStats,
+  ApplicationStatus,
+  Pagination,
+} from '@/types';
 import { AppShell } from '@/components/layout/app-shell';
 import { ApplicationsTable } from '@/components/applications/applications-table';
 import { Button } from '@/components/ui/button';
@@ -68,6 +76,7 @@ function ApplicationsListContent() {
   const isAgent = user?.role === 'AGENT';
 
   const [applications, setApplications] = useState<Application[]>([]);
+  const [agents, setAgents] = useState<AgentSummary[]>([]);
   const [stats, setStats] = useState<ApplicationStats>(EMPTY_STATS);
   const [loading, setLoading] = useState(true);
 
@@ -76,6 +85,7 @@ function ApplicationsListContent() {
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus | ''>(() =>
     parseStatus(searchParams.get('status'))
   );
+  const [agentFilter, setAgentFilter] = useState<string>(() => searchParams.get('agentId') ?? '');
   const [sortBy, setSortBy] = useState<SortBy>(() => parseSortBy(searchParams.get('sortBy')));
   const [sortOrder, setSortOrder] = useState<SortOrder>(() =>
     parseSortOrder(searchParams.get('sortOrder'))
@@ -97,13 +107,14 @@ function ApplicationsListContent() {
     if (limit !== 5) qs.set('limit', String(limit));
     if (search) qs.set('search', search);
     if (statusFilter) qs.set('status', statusFilter);
+    if (agentFilter) qs.set('agentId', agentFilter);
     if (sortBy !== 'createdAt') qs.set('sortBy', sortBy);
     if (sortOrder !== 'desc') qs.set('sortOrder', sortOrder);
 
     const query = qs.toString();
     const nextUrl = query ? `${pathname}?${query}` : pathname;
     router.replace(nextUrl, { scroll: false });
-  }, [page, limit, search, statusFilter, sortBy, sortOrder, pathname, router]);
+  }, [page, limit, search, statusFilter, agentFilter, sortBy, sortOrder, pathname, router]);
 
   // Debounce search input to reduce unnecessary API requests
   useEffect(() => {
@@ -125,10 +136,12 @@ function ApplicationsListContent() {
         limit,
         search,
         status: statusFilter,
+        agentId: !isAgent && agentFilter ? agentFilter : undefined,
         sortBy,
         sortOrder,
       });
       setApplications(res.items);
+      if (res.agents) setAgents(res.agents);
       setStats(res.stats);
       setPagination(res.pagination);
     } catch (err) {
@@ -136,13 +149,47 @@ function ApplicationsListContent() {
     } finally {
       setLoading(false);
     }
-  }, [user, page, limit, search, statusFilter, sortBy, sortOrder]);
+  }, [user, isAgent, page, limit, search, statusFilter, agentFilter, sortBy, sortOrder]);
 
   useEffect(() => {
     void fetchList();
   }, [fetchList]);
 
-  const hasFilters = Boolean(search || statusFilter);
+  const hasFilters = Boolean(search || statusFilter || agentFilter);
+
+  const exportCsv = () => {
+    if (applications.length === 0) {
+      toast.error('No applications to export.');
+      return;
+    }
+    const escapeCell = (val: string) => `"${val.replaceAll('"', '""')}"`;
+    const headers = isAgent
+      ? ['First Name', 'Last Name', 'Email', 'Phone', 'Status', 'Submitted']
+      : ['First Name', 'Last Name', 'Email', 'Phone', 'Agent', 'Status', 'Submitted'];
+
+    const rows = applications.map((app) => {
+      const base = [
+        app.firstName,
+        app.lastName,
+        app.email,
+        app.phone,
+        ...(isAgent ? [] : [app.agent?.name ?? '']),
+        STATUS_META[app.status].label,
+        formatDate(app.createdAt),
+      ];
+      return base.map(escapeCell).join(',');
+    });
+
+    const csv = [headers.map(escapeCell).join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `unibridge-applications-page-${pagination.page}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${applications.length} rows to CSV.`);
+  };
 
   const pageNumbers = useMemo(() => {
     const total = pagination.totalPages;
@@ -164,6 +211,7 @@ function ApplicationsListContent() {
     setSearchInput('');
     setSearch('');
     setStatusFilter('');
+    setAgentFilter('');
     setPage(1);
   };
 
@@ -182,14 +230,25 @@ function ApplicationsListContent() {
                 : 'Review applications from all agents and update statuses.'}
             </p>
           </div>
-          {isAgent && (
-            <Link href="/applications/new" className="w-full sm:w-auto">
-              <Button className="w-full sm:w-auto">
-                <FilePlus2 className="h-4 w-4" />
-                Create Application
-              </Button>
-            </Link>
-          )}
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <Button
+              variant="outline"
+              onClick={exportCsv}
+              disabled={loading || applications.length === 0}
+              className="flex-1 sm:flex-none"
+            >
+              <Download className="h-4 w-4" />
+              Export CSV
+            </Button>
+            {isAgent && (
+              <Link href="/applications/new" className="flex-1 sm:flex-none">
+                <Button className="w-full sm:w-auto">
+                  <FilePlus2 className="h-4 w-4" />
+                  Create Application
+                </Button>
+              </Link>
+            )}
+          </div>
         </div>
 
         {/* Responsive Filter Toolbar */}
@@ -220,6 +279,28 @@ function ApplicationsListContent() {
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+              {!isAgent && agents.length > 0 && (
+                <div className="relative flex-1 sm:flex-none sm:w-44">
+                  <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <select
+                    aria-label="Filter by agent"
+                    value={agentFilter}
+                    onChange={(e) => {
+                      setAgentFilter(e.target.value);
+                      setPage(1);
+                    }}
+                    className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-7 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
+                  >
+                    <option value="">All agents</option>
+                    {agents.map((agent) => (
+                      <option key={agent.id} value={agent.id}>
+                        {agent.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <div className="relative flex-1 sm:flex-none sm:w-44">
                 <SlidersHorizontal className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <select

@@ -15,6 +15,10 @@ export const metadata: Metadata = {
   title: 'UniBridge — University & Educational Agent Portal',
   description:
     'Connect educational agents and university admissions teams with streamlined student application submissions and real-time review workflows.',
+  icons: {
+    icon: '/logo.png',
+    apple: '/logo.png',
+  },
 };
 
 export default function RootLayout({

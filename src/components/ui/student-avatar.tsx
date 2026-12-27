@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { cn, getInitials } from '@/lib/utils';
 
 export function StudentAvatar({
@@ -17,6 +17,10 @@ export function StudentAvatar({
   className?: string;
 }) {
   const [errored, setErrored] = useState(false);
+
+  useEffect(() => {
+    setErrored(false);
+  }, [src]);
 
   const sizeClass =
     size === 'sm'

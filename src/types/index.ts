@@ -63,4 +63,5 @@ export interface ApplicationsListResponse {
   items: Application[];
   pagination: Pagination;
   stats: ApplicationStats;
+  agents?: AgentSummary[];
 }

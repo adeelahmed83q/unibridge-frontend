@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useRef, useState } from 'react';
-import { ImagePlus, Trash2, UploadCloud } from 'lucide-react';
+import { ImagePlus, RotateCcw, Trash2, UploadCloud } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const MAX_FILE_BYTES = 4 * 1024 * 1024; // 4 MB
@@ -13,6 +13,8 @@ interface PhotoUploadProps {
   error?: string;
   label?: string;
   required?: boolean;
+  canRemove?: boolean;
+  removeLabel?: string;
 }
 
 export function PhotoUpload({
@@ -21,6 +23,8 @@ export function PhotoUpload({
   error,
   label = 'Student Picture',
   required = false,
+  canRemove = true,
+  removeLabel = 'Remove',
 }: PhotoUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -114,7 +118,7 @@ export function PhotoUpload({
               <UploadCloud className="h-3.5 w-3.5" />
               {previewUrl ? 'Change photo' : 'Choose file'}
             </button>
-            {previewUrl && (
+            {previewUrl && canRemove && (
               <button
                 type="button"
                 onClick={() => {
@@ -124,8 +128,12 @@ export function PhotoUpload({
                 }}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 cursor-pointer"
               >
-                <Trash2 className="h-3.5 w-3.5" />
-                Remove
+                {removeLabel === 'Revert' ? (
+                  <RotateCcw className="h-3.5 w-3.5" />
+                ) : (
+                  <Trash2 className="h-3.5 w-3.5" />
+                )}
+                {removeLabel}
               </button>
             )}
           </div>

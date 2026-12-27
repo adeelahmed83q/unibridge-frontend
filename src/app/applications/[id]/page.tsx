@@ -11,10 +11,13 @@ import {
   Calendar,
   CheckCircle2,
   History,
+  Lock,
   Mail,
   Phone,
   Save,
   Trash2,
+  X,
+  ZoomIn,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/auth-context';
@@ -46,6 +49,7 @@ export default function ApplicationDetailPage() {
   const [savingEdit, setSavingEdit] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   // University status state
   const [selectedStatus, setSelectedStatus] = useState<ApplicationStatus>('PENDING');
@@ -56,7 +60,7 @@ export default function ApplicationDetailPage() {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<StudentFormValues>({
     resolver: zodResolver(studentFormSchema),
   });
@@ -168,6 +172,13 @@ export default function ApplicationDetailPage() {
   };
 
   const isUniversity = user?.role === 'UNIVERSITY';
+  const isLocked =
+    !isUniversity &&
+    (application?.status === 'ACCEPTED' || application?.status === 'REJECTED');
+  const canSaveStatus =
+    Boolean(application) &&
+    (selectedStatus !== application!.status || statusNote.trim().length > 0);
+  const canSaveEdit = isDirty || Boolean(newPhotoFile);
 
   if (loading) {
     return (
@@ -219,13 +230,23 @@ export default function ApplicationDetailPage() {
         {/* Student Profile Hero Card */}
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
           <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-            <StudentAvatar
-              src={application.pictureUrl}
-              firstName={application.firstName}
-              lastName={application.lastName}
-              size="xl"
-              className="rounded-2xl"
-            />
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(true)}
+              title="Click to zoom photo"
+              className="group relative shrink-0 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/40 cursor-zoom-in"
+            >
+              <StudentAvatar
+                src={application.pictureUrl}
+                firstName={application.firstName}
+                lastName={application.lastName}
+                size="xl"
+                className="rounded-2xl transition-transform group-hover:scale-[1.02]"
+              />
+              <span className="absolute bottom-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/75 text-white opacity-0 transition-opacity group-hover:opacity-100">
+                <ZoomIn className="h-3.5 w-3.5" />
+              </span>
+            </button>
             <div className="flex-1 min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="text-2xl font-bold tracking-tight text-slate-900">
@@ -320,12 +341,53 @@ export default function ApplicationDetailPage() {
                 </div>
 
                 <div className="flex justify-end border-t border-slate-100 pt-4">
-                  <Button type="submit" size="lg" disabled={savingStatus}>
+                  <Button type="submit" size="lg" disabled={savingStatus || !canSaveStatus}>
                     <CheckCircle2 className="h-4 w-4" />
                     {savingStatus ? 'Updating status...' : 'Save Status Update'}
                   </Button>
                 </div>
               </form>
+            ) : isLocked ? (
+              /* Read-only view once decision is finalized */
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
+                <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-500">
+                    <Lock className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-bold text-slate-900">
+                      Application {STATUS_META[application.status].label} — Locked
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      A final decision has been recorded by the university admissions office, so
+                      editing and deletion are disabled.
+                    </p>
+                  </div>
+                </div>
+
+                <dl className="grid sm:grid-cols-2 gap-4 text-sm">
+                  <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
+                    <dt className="text-xs font-medium text-slate-500">First Name</dt>
+                    <dd className="mt-1 font-semibold text-slate-900">{application.firstName}</dd>
+                  </div>
+                  <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
+                    <dt className="text-xs font-medium text-slate-500">Last Name</dt>
+                    <dd className="mt-1 font-semibold text-slate-900">{application.lastName}</dd>
+                  </div>
+                  <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
+                    <dt className="text-xs font-medium text-slate-500">Email Address</dt>
+                    <dd className="mt-1 font-semibold text-slate-900 break-all">
+                      {application.email}
+                    </dd>
+                  </div>
+                  <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
+                    <dt className="text-xs font-medium text-slate-500">Phone Number</dt>
+                    <dd className="mt-1 font-semibold text-slate-900 tabular-nums">
+                      {application.phone}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
             ) : (
               /* Agent View & Edit Form */
               <form
@@ -389,6 +451,8 @@ export default function ApplicationDetailPage() {
                 <PhotoUpload
                   label="Student Picture (replace optional)"
                   previewUrl={photoPreviewUrl}
+                  canRemove={Boolean(newPhotoFile)}
+                  removeLabel="Revert"
                   onFileSelect={(file) => {
                     setNewPhotoFile(file);
                     if (!file) setPhotoPreviewUrl(application.pictureUrl);
@@ -396,7 +460,7 @@ export default function ApplicationDetailPage() {
                 />
 
                 <div className="flex justify-end border-t border-slate-100 pt-4">
-                  <Button type="submit" size="lg" disabled={savingEdit}>
+                  <Button type="submit" size="lg" disabled={savingEdit || !canSaveEdit}>
                     <Save className="h-4 w-4" />
                     {savingEdit ? 'Saving changes...' : 'Save Changes'}
                   </Button>
@@ -450,6 +514,40 @@ export default function ApplicationDetailPage() {
         onClose={() => setDeleteOpen(false)}
         onConfirm={() => void handleDelete()}
       />
+
+      {/* Full-size Photo Lightbox */}
+      {lightboxOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
+          onClick={() => setLightboxOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Student photo preview"
+        >
+          <div
+            className="relative max-w-lg w-full rounded-2xl bg-white p-3 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(false)}
+              aria-label="Close photo preview"
+              className="absolute right-5 top-5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/70 text-white hover:bg-slate-900 cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={application.pictureUrl}
+              alt={`${application.firstName} ${application.lastName}`}
+              className="max-h-[75vh] w-full rounded-xl object-contain bg-slate-50"
+            />
+            <p className="mt-2.5 px-1 text-center text-sm font-semibold text-slate-800">
+              {application.firstName} {application.lastName}
+            </p>
+          </div>
+        </div>
+      )}
     </AppShell>
   );
 }

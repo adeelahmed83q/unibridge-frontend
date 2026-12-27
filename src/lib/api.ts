@@ -101,6 +101,7 @@ export interface ListApplicationsParams {
   limit?: number;
   search?: string;
   status?: ApplicationStatus | '';
+  agentId?: string;
   sortBy?: 'createdAt' | 'firstName' | 'status';
   sortOrder?: 'asc' | 'desc';
 }
@@ -112,6 +113,7 @@ export const applicationsApi = {
     if (params.limit) qs.set('limit', String(params.limit));
     if (params.search?.trim()) qs.set('search', params.search.trim());
     if (params.status) qs.set('status', params.status);
+    if (params.agentId) qs.set('agentId', params.agentId);
     if (params.sortBy) qs.set('sortBy', params.sortBy);
     if (params.sortOrder) qs.set('sortOrder', params.sortOrder);
 
