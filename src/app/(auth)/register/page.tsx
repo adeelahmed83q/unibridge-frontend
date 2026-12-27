@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, ArrowRight, GraduationCap, Info } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/auth-context';
 import { ApiError } from '@/lib/api';
@@ -43,9 +43,11 @@ export default function RegisterPage() {
     <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-10">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-xs">
-            <GraduationCap className="h-6 w-6" />
-          </div>
+          <img
+            src="/logo.png"
+            alt="UniBridge"
+            className="h-11 w-11 rounded-2xl shadow-xs object-cover"
+          />
           <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900">
             Create Agent Account
           </h1>

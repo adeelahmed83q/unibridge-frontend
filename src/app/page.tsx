@@ -2,7 +2,6 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { GraduationCap } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 
 export default function HomePage() {
@@ -18,9 +17,11 @@ export default function HomePage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50">
       <div className="flex flex-col items-center gap-3">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm animate-pulse">
-          <GraduationCap className="h-6 w-6" />
-        </div>
+        <img
+          src="/logo.png"
+          alt="UniBridge"
+          className="h-12 w-12 rounded-2xl shadow-sm animate-pulse object-cover"
+        />
         <p className="text-sm font-medium text-slate-500">Loading UniBridge Portal...</p>
       </div>
     </div>

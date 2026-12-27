@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   FilePlus2,
-  GraduationCap,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -76,9 +75,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between px-5 py-5 border-b border-slate-100">
         <Link href="/dashboard" className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-xs">
-            <GraduationCap className="h-5 w-5" />
-          </div>
+          <img
+            src="/logo.png"
+            alt="UniBridge"
+            className="h-9 w-9 rounded-xl shadow-xs object-cover"
+          />
           <div className="leading-tight">
             <div className="text-sm font-bold tracking-tight text-slate-900">UniBridge</div>
             <div className="text-[11px] font-medium text-slate-500">

@@ -9,7 +9,6 @@ import {
   ArrowRight,
   Building2,
   CheckCircle2,
-  GraduationCap,
   ShieldCheck,
   UserRound,
 } from 'lucide-react';
@@ -84,9 +83,11 @@ export default function LoginPage() {
         <div className="absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-sky-500/20 blur-3xl pointer-events-none" />
 
         <div className="relative flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
-            <GraduationCap className="h-5 w-5" />
-          </div>
+          <img
+            src="/logo.png"
+            alt="UniBridge"
+            className="h-10 w-10 rounded-xl shadow-sm object-cover"
+          />
           <div>
             <div className="text-base font-bold tracking-tight">UniBridge</div>
             <div className="text-xs text-slate-400">Admissions &amp; Agent Portal</div>
@@ -126,9 +127,11 @@ export default function LoginPage() {
       <div className="flex lg:col-span-7 items-center justify-center px-4 py-10 sm:px-8">
         <div className="w-full max-w-md space-y-6">
           <div className="flex items-center gap-2.5 lg:hidden">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
-              <GraduationCap className="h-5 w-5" />
-            </div>
+            <img
+              src="/logo.png"
+              alt="UniBridge"
+              className="h-9 w-9 rounded-xl shadow-xs object-cover"
+            />
             <span className="text-lg font-bold tracking-tight text-slate-900">UniBridge</span>
           </div>
 
