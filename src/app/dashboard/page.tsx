@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, FilePlus2, FolderKanban, Sparkles } from 'lucide-react';
+import { ArrowRight, FilePlus2, FolderKanban } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/auth-context';
 import { ApiError, applicationsApi } from '@/lib/api';
@@ -58,17 +58,13 @@ export default function DashboardPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 mb-2">
-              <Sparkles className="h-3 w-3" />
-              {isAgent ? 'Educational Agent Workspace' : 'University Admissions Workspace'}
-            </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
               Welcome back, {user?.name?.split(' ')[0]}
             </h1>
             <p className="mt-1 text-sm text-slate-500">
               {isAgent
-                ? 'Submit new student applications or manage and edit your existing submissions.'
-                : 'Review incoming student applications from all educational agents and update admission statuses.'}
+                ? 'Submit new student applications or manage your existing submissions.'
+                : 'Review incoming student applications and update admission statuses.'}
             </p>
           </div>
           {isAgent ? (
