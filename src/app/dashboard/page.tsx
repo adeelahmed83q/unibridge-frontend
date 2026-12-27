@@ -67,14 +67,7 @@ export default function DashboardPage() {
                 : 'Review incoming student applications and update admission statuses.'}
             </p>
           </div>
-          {isAgent ? (
-            <Link href="/applications/new">
-              <Button size="lg">
-                <FilePlus2 className="h-4 w-4" />
-                Create Application
-              </Button>
-            </Link>
-          ) : (
+          {!isAgent && (
             <Link href="/applications">
               <Button size="lg">
                 <FolderKanban className="h-4 w-4" />
